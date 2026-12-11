@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Smart Parking Garage - Computer Graphics Project</title>
+    <!-- Link external stylesheet -->
+    <link rel="stylesheet" href="style.css">
+    <!-- Load Tailwind CSS for responsive UI overlay -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Three.js and OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body class="text-slate-100">
+
+    <!-- 3D WebGL Viewport -->
+    <div id="canvas-container"></div>
+
+    <!-- Top-Left Project Header & Live Telemetry -->
+    <header class="fixed top-4 left-4 right-4 md:right-auto md:max-w-md z-10 bg-slate-900/85 backdrop-blur-md border border-slate-700/70 rounded-2xl p-4 shadow-2xl">
+        <div class="flex items-center justify-between gap-3">
+            <div>
+                <span class="text-xs font-semibold uppercase tracking-wider text-sky-400 mono">Computer Graphics 3D</span>
+                <h1 class="text-lg md:text-xl font-bold text-white leading-tight">Smart Parking Garage Simulation</h1>
+            </div>
+            <button id="toggle-panel-btn" class="md:hidden bg-slate-800 hover:bg-slate-700 text-sky-400 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-700">
+                Controls
+            </button>
+        </div>
+        <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">
+            Demonstrates <strong class="text-sky-300">Hierarchical Vehicle Transforms</strong>, automated barrier gates, path interpolation, and dynamic lighting/shadows.
+        </p>
+
+        <!-- Occupancy & Gate Telemetry Counters -->
+        <div class="mt-3 pt-2.5 border-t border-slate-800 grid grid-cols-3 gap-2 text-center">
+            <div class="bg-slate-800/70 rounded-xl p-1.5 border border-slate-700/50">
+                <div class="text-[10px] text-slate-400 uppercase">Available</div>
+                <div id="stat-available" class="text-sm font-bold text-emerald-400 mono">6 / 6</div>
+            </div>
+            <div class="bg-slate-800/70 rounded-xl p-1.5 border border-slate-700/50">
+                <div class="text-[10px] text-slate-400 uppercase">Occupied</div>
+                <div id="stat-occupied" class="text-sm font-bold text-amber-400 mono">0 / 6</div>
+            </div>
+            <div class="bg-slate-800/70 rounded-xl p-1.5 border border-slate-700/50">
+                <div class="text-[10px] text-slate-400 uppercase">Active Queue</div>
+                <div id="stat-queue" class="text-sm font-bold text-sky-400 mono">0</div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Right-Side Interactive Garage Control Panel -->
+    <aside id="control-panel" class="fixed bottom-4 left-4 right-4 md:left-auto md:top-4 md:bottom-4 md:w-96 z-10 bg-slate-900/90 backdrop-blur-md border border-slate-700/70 rounded-2xl p-4 shadow-2xl flex flex-col max-h-[55vh] md:max-h-none transition-transform duration-300">
+        
+        <!-- Primary Spawn & Simulation Controls -->
+        <div class="pb-3 border-b border-slate-700/80 shrink-0 space-y-2">
+            <div class="grid grid-cols-2 gap-2">
+                <button id="btn-spawn-car" title="Spawn & Auto-Park New Car (Key: N)" class="flex items-center justify-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-2.5 px-3 rounded-xl transition shadow-lg shadow-emerald-500/20 text-xs">
+                    <span>🚗 Park New Car</span>
+                    <span class="mono text-[10px] opacity-75">[N]</span>
+                </button>
+                <button id="btn-exit-random" title="Dispatch Random Parked Car to Exit (Key: E)" class="flex items-center justify-center gap-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-2.5 px-3 rounded-xl transition shadow-lg shadow-amber-500/20 text-xs">
+                    <span>🚙 Exit Random</span>
+                    <span class="mono text-[10px] opacity-75">[E]</span>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-3 gap-1.5">
+                <button id="btn-auto-traffic" title="Toggle Continuous Automated Traffic (Key: A)" class="bg-slate-800 hover:bg-slate-700 text-sky-300 font-semibold py-2 px-2 rounded-xl border border-slate-700 ring-2 ring-sky-400 transition text-xs">
+                    🔄 Auto Traffic
+                </button>
+                <button id="btn-day-night" title="Toggle Day / Night Lighting Mode (Key: L)" class="bg-slate-800 hover:bg-slate-700 text-purple-300 font-semibold py-2 px-2 rounded-xl border border-slate-700 transition text-xs">
+                    🌙 Night Mode
+                </button>
+                <button id="btn-camera-view" title="Cycle Camera Presets (Key: C)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold py-2 px-2 rounded-xl border border-slate-700 transition text-xs">
+                    🎥 Cam View
+                </button>
+            </div>
+            <button id="btn-driver-cam" title="Toggle First-Person Driver Camera Inside Active Car (Key: D)" class="w-full flex items-center justify-center gap-2 bg-indigo-600/80 hover:bg-indigo-500 text-white font-semibold py-2 px-3 rounded-xl border border-indigo-400/50 transition text-xs">
+                <span>🚘 Driver First-Person View</span>
+                <span class="mono text-[10px] opacity-80">[D]</span>
+            </button>
+        </div>
+
+        <!-- Scrollable Parking Bay Status & Manual Gate Controls -->
+        <div class="overflow-y-auto custom-scrollbar pr-1 py-3 space-y-3 flex-1">
+            
+            <!-- 1. Manual Barrier Gates & Simulation Speed -->
+            <div class="bg-slate-800/60 p-3 rounded-xl border border-slate-700/60 space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-sky-300">1. Barrier Gates & Speed</h2>
+                    <span class="text-[11px] text-slate-400 mono">Pivot Rotation</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="btn-entry-gate" class="bg-slate-700/80 hover:bg-slate-700 text-emerald-300 py-1.5 px-2.5 rounded-lg text-xs font-semibold border border-slate-600/60 transition">
+                        Entry Gate: <span id="lbl-entry-gate" class="mono">AUTO</span>
+                    </button>
+                    <button id="btn-exit-gate" class="bg-slate-700/80 hover:bg-slate-700 text-rose-300 py-1.5 px-2.5 rounded-lg text-xs font-semibold border border-slate-600/60 transition">
+                        Exit Gate: <span id="lbl-exit-gate" class="mono">AUTO</span>
+                    </button>
+                </div>
+                <div>
+                    <div class="flex justify-between text-xs mb-1">
+                        <label for="sim-speed">Simulation Speed</label>
+                        <span id="val-sim-speed" class="mono text-sky-400 font-semibold">1.0x</span>
+                    </div>
+                    <input type="range" id="sim-speed" min="0.5" max="2.5" step="0.1" value="1.0" class="w-full accent-sky-400 cursor-pointer">
+                </div>
+            </div>
+
+            <!-- 2. Interactive Parking Slots Grid (Click any slot to Park or Exit) -->
+            <div class="bg-slate-800/60 p-3 rounded-xl border border-slate-700/60 space-y-2">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-300">2. Parking Bays (Click to Dispatch)</h2>
+                    <span class="text-[11px] text-slate-400 mono">6 Slots</span>
+                </div>
+                <div id="slots-grid" class="grid grid-cols-2 gap-2">
+                    <!-- Dynamically populated by JavaScript -->
+                </div>
+            </div>
+
+            <!-- 3. Event Log Console -->
+            <div class="bg-slate-950/70 p-2.5 rounded-xl border border-slate-800 space-y-1">
+                <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">System Event Log</div>
+                <div id="event-log" class="text-[11px] mono text-slate-300 space-y-1 max-h-24 overflow-y-auto custom-scrollbar">
+                    <div class="text-sky-400">&gt; Smart Garage initialized (Auto Traffic ON).</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Keyboard Shortcuts Footer -->
+        <div class="pt-2 border-t border-slate-700/80 text-[11px] text-slate-400 shrink-0 flex justify-between mono">
+            <span><strong class="text-emerald-400">[N]</strong> Park</span>
+            <span><strong class="text-amber-400">[E]</strong> Exit</span>
+            <span><strong class="text-indigo-400">[D]</strong> Driver</span>
+            <span><strong class="text-purple-400">[L]</strong> Night</span>
+            <span><strong class="text-sky-400">[C]</strong> Cam</span>
+        </div>
+    </aside>
+
+    <!-- Link external JavaScript module -->
+    <script src="script.js"></script>
+</body>
+</html>
