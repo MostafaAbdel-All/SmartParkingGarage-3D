@@ -2,6 +2,8 @@
 
 An interactive 3D real-time simulation of an automated smart parking garage built with **Three.js (WebGL)**, **HTML5**, **CSS3**, and **Vanilla JavaScript** for the **Computer Graphics** course. This project demonstrates core 3D rendering principles including **Hierarchical Modeling (Scene Graph)**, **Pivot Point Rotations**, **Procedural Dynamic Textures**, **Path Interpolation**, and **Real-Time Shadow Mapping**.
 
+🔗 **Live Demo:** [https://MostafaAbdel-All.github.io/SmartParkingGarage-3D/](https://MostafaAbdel-All.github.io/SmartParkingGarage-3D/)
+
 ---
 
 ## 📂 Project Structure
@@ -52,7 +54,7 @@ SmartParkingGarage/
 No build tools, servers, or package installations are required:
 1. Clone this repository:
    ```bash
-   git clone https://github.com/your-username/SmartParkingGarage-3D.git
+   git clone https://github.com/MostafaAbdel-All/SmartParkingGarage-3D.git
    ```
 2. Open `index.html` directly in any modern web browser (**Chrome**, **Edge**, **Firefox**, or **Safari**).
 
